@@ -136,6 +136,8 @@ test('bottom margin is capped by a ratio of the text height', () => {
   const seq = [0, 1, 2, 3].map((index) => ({ presetId: 'a', index }));
   const l = computeLayout(buildSegments(seq, presets), { bottomMargin: 0.3 });
   assert.equal(l.height, Math.round(705 + 75 * 0.3));
+  const d = computeLayout(buildSegments(seq, presets));
+  assert.equal(d.height, Math.round(705 + 75 * 0.15));
   const loose = computeLayout(buildSegments(seq, presets), { bottomMargin: 2 });
   assert.equal(loose.height, 750);
 });

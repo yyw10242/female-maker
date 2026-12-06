@@ -4,6 +4,15 @@ import { mountEditor } from './editor.js';
 import { toast } from './ui.js';
 
 const view = document.getElementById('view');
+
+function applyBrandLanguage() {
+  const lang = (navigator.languages?.[0] || navigator.language || 'ko').toLowerCase();
+  const ko = lang.startsWith('ko');
+  document.documentElement.dataset.brand = ko ? 'ko' : 'en';
+  document.title = ko ? '암컷 메이커' : 'FEMALE MAKER';
+}
+
+applyBrandLanguage();
 let cleanup = null;
 
 function parseRoute() {

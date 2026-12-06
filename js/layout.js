@@ -7,7 +7,7 @@ export const DEFAULT_OPTIONS = {
   reference: 'dominant',
   anchor: 'bottom',
   tolerance: 0,
-  bottomMargin: 0.3,
+  bottomMargin: 0.15,
 };
 
 export function boundaries(preset) {
