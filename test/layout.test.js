@@ -28,7 +28,7 @@ test('charRect returns source pixels of one character', () => {
 test('single preset in original order reproduces the original size', () => {
   const seq = [0, 1, 2, 3].map((index) => ({ presetId: 'a', index }));
   for (const strategy of ['keep-top', 'crop']) {
-    const l = computeLayout(buildSegments(seq, presets), { strategy });
+    const l = computeLayout(buildSegments(seq, presets), { strategy, bottomMargin: null });
     assert.equal(l.width, 1000);
     assert.equal(l.height, 750);
     for (const s of l.strips) {
@@ -130,6 +130,14 @@ test('default options crop the top and align the text bottom line', () => {
   const bottoms = segs.map((s, i) => l.strips[i].dy + s.bottom * l.strips[i].scale);
   for (const b of bottoms) assert.ok(Math.abs(b - bottoms[0]) < 1e-9);
   for (const s of l.strips) assert.ok(s.dy <= 1e-9);
+});
+
+test('bottom margin is capped by a ratio of the text height', () => {
+  const seq = [0, 1, 2, 3].map((index) => ({ presetId: 'a', index }));
+  const l = computeLayout(buildSegments(seq, presets), { bottomMargin: 0.3 });
+  assert.equal(l.height, Math.round(705 + 75 * 0.3));
+  const loose = computeLayout(buildSegments(seq, presets), { bottomMargin: 2 });
+  assert.equal(loose.height, 750);
 });
 
 test('tolerance keeps native size inside the range and clamps outside it', () => {

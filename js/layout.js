@@ -6,7 +6,8 @@ export const DEFAULT_OPTIONS = {
   strategy: 'crop',
   reference: 'dominant',
   anchor: 'bottom',
-  tolerance: 0.15,
+  tolerance: 0,
+  bottomMargin: 0.3,
 };
 
 export function boundaries(preset) {
@@ -99,7 +100,7 @@ export function scaleFor(textHeight, refHeight, tolerance) {
 }
 
 export function computeLayout(segments, options = {}) {
-  const { strategy, reference, anchor, tolerance } = { ...DEFAULT_OPTIONS, ...options };
+  const { strategy, reference, anchor, tolerance, bottomMargin } = { ...DEFAULT_OPTIONS, ...options };
   if (segments.length === 0) {
     return { width: 0, height: 0, refPresetId: null, strips: [] };
   }
@@ -115,7 +116,11 @@ export function computeLayout(segments, options = {}) {
   });
   const aboves = scaled.map((s) => s.above);
   const above = strategy === 'crop' ? Math.min(...aboves) : Math.max(...aboves);
-  const below = Math.min(...scaled.map((s) => s.below));
+  const roomBelow = Math.min(...scaled.map((s) => s.below));
+  const textBottomGap = anchor === 'center' ? ref.height / 2 : 0;
+  const below = typeof bottomMargin === 'number'
+    ? Math.min(roomBelow, textBottomGap + bottomMargin * ref.height)
+    : roomBelow;
   const height = Math.max(1, Math.round(above + below));
 
   let pos = 0;
