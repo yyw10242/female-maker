@@ -38,9 +38,24 @@ function select(options, value, onChange) {
 export function mountComposer(root, route) {
   const list = presets.all();
   if (!list.length) {
+    const sampleBtn = el('button', { class: 'btn primary' }, '예시로 시작하기');
+    sampleBtn.addEventListener('click', async () => {
+      sampleBtn.disabled = true;
+      try {
+        const { example } = await presets.loadSamples();
+        if (example) {
+          writeJson(LS.seq, example.sequence);
+          writeJson(LS.edges, example.edges);
+        }
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      } catch {
+        sampleBtn.disabled = false;
+        toast('예시를 불러오지 못했습니다.', 'error');
+      }
+    });
     root.append(el('div', { class: 'empty' },
-      el('p', {}, '프리셋이 없습니다. 먼저 이미지로 프리셋을 만드세요.'),
-      el('a', { class: 'btn primary', href: '#/editor' }, '프리셋 만들기')));
+      el('p', {}, '프리셋이 없습니다. 예시로 먼저 써 보거나, 직접 짤을 넣어 프리셋을 만드세요.'),
+      el('div', { class: 'empty-actions' }, sampleBtn, el('a', { class: 'btn', href: '#/editor' }, '프리셋 만들기'))));
     return () => {};
   }
 

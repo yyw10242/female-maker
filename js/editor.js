@@ -76,7 +76,8 @@ export function mountEditor(root, route) {
     el('div', { class: 'plist-actions' },
       el('button', { class: 'btn primary', onclick: () => fileInput.click() }, '이미지 추가'),
       el('button', { class: 'btn', onclick: () => importInput.click() }, '가져오기'),
-      el('button', { class: 'btn', onclick: exportAll, disabled: !presets.all().length }, '전체 내보내기')),
+      el('button', { class: 'btn', onclick: exportAll, disabled: !presets.all().length }, '전체 내보내기'),
+      el('button', { class: 'btn', onclick: loadSamples }, '예시 불러오기')),
     ul,
     el('p', { class: 'hint' }, '이미지를 끌어다 놓거나 Ctrl+V로 붙여 넣어도 됩니다.'),
     fileInput, importInput);
@@ -121,6 +122,16 @@ export function mountEditor(root, route) {
       if (updated.size) parts.push(`${updated.size}개 덮어씀`);
       toast(`프리셋을 가져왔습니다: ${parts.join(', ')}`);
       go(`#/editor/${encodeURIComponent(last.id)}`);
+    }
+  }
+
+  async function loadSamples() {
+    try {
+      const { presets: list } = await presets.loadSamples();
+      toast(`예시 프리셋 ${list.length}개를 불러왔습니다.`);
+      go(`#/editor/${encodeURIComponent(list[0].id)}`);
+    } catch {
+      toast('예시를 불러오지 못했습니다.', 'error');
     }
   }
 

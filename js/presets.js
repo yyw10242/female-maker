@@ -151,6 +151,14 @@ async function importEntry(entry) {
   return preset;
 }
 
+export async function loadSamples() {
+  const res = await fetch('samples/presets.json', { cache: 'no-cache' });
+  const data = await res.json();
+  const loaded = [];
+  for (const entry of data.presets) loaded.push(await importEntry(entry));
+  return { presets: loaded, example: data.example ?? null };
+}
+
 export async function importFile(file) {
   const data = JSON.parse(await file.text());
   if (data?.format === 'female-maker-presets' && Array.isArray(data.presets)) {

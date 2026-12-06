@@ -530,6 +530,8 @@ h3.sub { margin-bottom: 0; }
 .recon { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .recon canvas { max-width: 100%; max-height: 200px; width: auto; height: auto; border-radius: 4px; }
 
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
 .dropzone {
   margin: auto;
   width: min(520px, 100%);
