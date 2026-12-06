@@ -50,7 +50,10 @@ export function buildSegments(sequence, presetsById) {
     const p = presetsById.get(item.presetId);
     const b = boundaries(p);
     const usable = usableIndices(p);
-    let x0 = b[item.index] * p.w;
+    const prev = valid[pos - 1];
+    const joinsPrev = prev && prev.presetId === item.presetId
+      && usable[usable.indexOf(prev.index) + 1] === item.index;
+    let x0 = (joinsPrev ? b[prev.index + 1] : b[item.index]) * p.w;
     let x1 = b[item.index + 1] * p.w;
     if (pos === 0 && item.index === usable[0] && p.edgeLead) x0 = 0;
     if (pos === last && item.index === usable[usable.length - 1] && p.edgeTrail) x1 = p.w;

@@ -160,3 +160,14 @@ test('skipped columns are not usable and edge margins move to the nearest usable
   assert.equal(segs[0].x0, 0);
   assert.equal(segs[1].x1, 1000);
 });
+
+test('skipped columns between neighbours from the same preset are kept', () => {
+  const C = { ...A, id: 'c', edgeLead: false, edgeTrail: false, skip: [1] };
+  const map = new Map([[C.id, C], [B.id, B]]);
+  const joined = buildSegments([{ presetId: 'c', index: 0 }, { presetId: 'c', index: 2 }], map);
+  assert.equal(Math.round(joined[1].x0), 160);
+  const apart = buildSegments([{ presetId: 'c', index: 2 }, { presetId: 'c', index: 0 }], map);
+  assert.equal(Math.round(apart[1].x0), 70);
+  const other = buildSegments([{ presetId: 'c', index: 0 }, { presetId: 'b', index: 0 }, { presetId: 'c', index: 2 }], map);
+  assert.equal(Math.round(other[2].x0), 250);
+});
