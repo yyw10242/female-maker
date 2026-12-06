@@ -77,6 +77,63 @@ export function renderCharButton(img, preset, index, pixelHeight = 96) {
   return canvas;
 }
 
+const SITE_URL = 'https://yyw10242.github.io/female-maker/';
+export const PNG_TEXT = [
+  ['tEXt', 'Software', `FEMALE MAKER ${SITE_URL}`],
+  ['iTXt', 'Comment', `암컷 메이커로 만든 이미지입니다. ${SITE_URL}`],
+];
+
+let crcTable = null;
+
+function crc32(bytes) {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+  }
+  let crc = 0xffffffff;
+  for (const b of bytes) crc = crcTable[(crc ^ b) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const enc = new TextEncoder();
+  const body = new Uint8Array(4 + data.length);
+  body.set(enc.encode(type), 0);
+  body.set(data, 4);
+  const out = new Uint8Array(12 + data.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  out.set(body, 4);
+  view.setUint32(8 + data.length, crc32(body));
+  return out;
+}
+
+function textChunk(kind, key, value) {
+  const enc = new TextEncoder();
+  const parts = kind === 'iTXt'
+    ? [enc.encode(key), [0, 0, 0], enc.encode('ko'), [0, 0], enc.encode(value)]
+    : [enc.encode(key), [0], enc.encode(value)];
+  const size = parts.reduce((n, p) => n + p.length, 0);
+  const data = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    data.set(p, at);
+    at += p.length;
+  }
+  return pngChunk(kind, data);
+}
+
+export async function withPngText(blob, entries = PNG_TEXT) {
+  const src = new Uint8Array(await blob.arrayBuffer());
+  const ihdrEnd = 8 + 12 + new DataView(src.buffer).getUint32(8);
+  const chunks = entries.map(([kind, key, value]) => textChunk(kind, key, value));
+  return new Blob([src.subarray(0, ihdrEnd), ...chunks, src.subarray(ihdrEnd)], { type: 'image/png' });
+}
+
 export function canvasToBlob(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/png');

@@ -1,6 +1,6 @@
 import * as presets from './presets.js';
 import { buildSegments, computeLayout, usableIndices, DEFAULT_OPTIONS } from './layout.js';
-import { renderStrip, renderComposite, renderCharButton, canvasToBlob, downloadBlob, timestamp } from './render.js';
+import { renderStrip, renderComposite, renderCharButton, canvasToBlob, withPngText, downloadBlob, timestamp } from './render.js';
 import { el, toast, twoStep } from './ui.js';
 
 const LS = { seq: 'fm.sequence', hidden: 'fm.hidden', opts: 'fm.align', edges: 'fm.edges' };
@@ -430,7 +430,7 @@ export function mountComposer(root, route) {
   async function savePng() {
     const c = composite();
     if (!c) return;
-    downloadBlob(await canvasToBlob(c), `female-maker-${timestamp()}.png`);
+    downloadBlob(await withPngText(await canvasToBlob(c)), `female-maker-${timestamp()}.png`);
   }
 
   async function copyPng() {
