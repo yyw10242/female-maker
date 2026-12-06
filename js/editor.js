@@ -340,7 +340,7 @@ export function mountEditor(root, route) {
       label.style.width = `${(arr[i + 1] - arr[i]) * z}px`;
       label.style.top = `${px.top * z}px`;
       label.classList.toggle('skipped', skipped);
-      label.textContent = skipped ? '공백' : String(i + 1);
+      label.textContent = skipped ? 'X' : String(i + 1);
       shade.hidden = !skipped;
       shade.style.left = `${arr[i] * z}px`;
       shade.style.width = `${(arr[i + 1] - arr[i]) * z}px`;
