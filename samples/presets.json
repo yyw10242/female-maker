@@ -4,8 +4,8 @@
  "presets": [
   {
    "preset": {
-    "id": "sample-ramen",
-    "name": "이건 제대로 된 라면이다..!",
+    "id": "sample-salmon",
+    "name": "이건 제대로 된 암컷이다..!",
     "w": 1000,
     "h": 750,
     "textTop": 0.86533,
@@ -14,127 +14,154 @@
     "xEnd": 0.95146,
     "splits": [
      0.12805,
+     0.20165,
      0.21996,
      0.29355,
      0.36715,
+     0.44074,
      0.45905,
+     0.53265,
      0.55096,
      0.62455,
      0.69815,
      0.77174,
      0.84534
     ],
-    "skip": []
+    "skip": [
+     2,
+     6,
+     8
+    ]
    },
-   "image": "samples/sample-ramen.png"
+   "image": "samples/sample-salmon.png"
   },
   {
    "preset": {
-    "id": "sample-soup",
-    "name": "심지어 국물까지 완벽!",
+    "id": "sample-eggs",
+    "name": "심지어 알까지 낳는 중!",
     "w": 640,
     "h": 400,
     "textTop": 0.8125,
     "textBottom": 0.96,
-    "xStart": 0.13137,
-    "xEnd": 0.86887,
+    "xStart": 0.12043,
+    "xEnd": 0.87981,
     "splits": [
-     0.21106,
-     0.28293,
-     0.37271,
-     0.44458,
-     0.51646,
-     0.58833,
-     0.6781,
-     0.74998,
-     0.82185
+     0.20012,
+     0.272,
+     0.36177,
+     0.43364,
+     0.50552,
+     0.59529,
+     0.66716,
+     0.75693,
+     0.82881
     ],
     "skip": []
    },
-   "image": "samples/sample-soup.png"
+   "image": "samples/sample-eggs.png"
   },
   {
    "preset": {
-    "id": "sample-snack",
-    "name": "슬슬 야식을 시작해볼까요?",
+    "id": "sample-dawn",
+    "name": "슬슬 알을 낳아볼까요?",
     "w": 520,
     "h": 290,
     "textTop": 0.8,
     "textBottom": 0.93793,
-    "xStart": 0.10841,
-    "xEnd": 0.89111,
+    "xStart": 0.16502,
+    "xEnd": 0.83425,
     "splits": [
-     0.15493,
      0.21154,
-     0.28224,
+     0.26815,
+     0.32476,
      0.33885,
      0.39546,
+     0.45207,
      0.46617,
      0.52278,
      0.57939,
      0.636,
      0.69261,
      0.74922,
-     0.80583,
-     0.83882
+     0.78221
     ],
     "skip": [
-     0,
-     13
+     3,
+     6
     ]
    },
-   "image": "samples/sample-snack.png"
+   "image": "samples/sample-dawn.png"
   }
  ],
  "example": {
   "sequence": [
    {
-    "presetId": "sample-soup",
+    "presetId": "sample-eggs",
     "index": 0
    },
    {
-    "presetId": "sample-soup",
+    "presetId": "sample-eggs",
     "index": 1
    },
    {
-    "presetId": "sample-soup",
+    "presetId": "sample-eggs",
     "index": 2
    },
    {
-    "presetId": "sample-ramen",
-    "index": 2
-   },
-   {
-    "presetId": "sample-ramen",
-    "index": 3
-   },
-   {
-    "presetId": "sample-ramen",
+    "presetId": "sample-dawn",
     "index": 4
    },
    {
-    "presetId": "sample-ramen",
+    "presetId": "sample-eggs",
+    "index": 4
+   },
+   {
+    "presetId": "sample-eggs",
     "index": 5
    },
    {
-    "presetId": "sample-snack",
+    "presetId": "sample-eggs",
+    "index": 6
+   },
+   {
+    "presetId": "sample-eggs",
+    "index": 7
+   },
+   {
+    "presetId": "sample-salmon",
     "index": 3
    },
    {
-    "presetId": "sample-snack",
+    "presetId": "sample-salmon",
     "index": 4
    },
    {
-    "presetId": "sample-ramen",
-    "index": 8
+    "presetId": "sample-salmon",
+    "index": 5
    },
    {
-    "presetId": "sample-ramen",
+    "presetId": "sample-salmon",
+    "index": 7
+   },
+   {
+    "presetId": "sample-salmon",
     "index": 9
    },
    {
-    "presetId": "sample-ramen",
+    "presetId": "sample-salmon",
     "index": 10
+   },
+   {
+    "presetId": "sample-salmon",
+    "index": 11
+   },
+   {
+    "presetId": "sample-salmon",
+    "index": 12
+   },
+   {
+    "presetId": "sample-salmon",
+    "index": 13
    }
   ],
   "edges": {

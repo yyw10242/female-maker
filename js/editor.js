@@ -253,7 +253,7 @@ export function mountEditor(root, route) {
   const recon = el('div', { class: 'recon' });
   const preview = el('div', { class: 'epreview' },
     el('h3', {}, '글자 버튼 (누르면 쓰지 않음 / 사용 전환)'), btnRow,
-    el('p', { class: 'hint' }, '띄어쓰기 같은 열은 쓰지 않음으로 두세요. 구분은 그대로 남고, 조립 화면에 버튼이 나오지 않습니다.'),
+    el('p', { class: 'hint' }, '띄어쓰기는 따로 나눠서 쓰지 않음으로 숨기거나, 앞 글자 열에 포함하세요. 숨긴 열은 조립 화면에 버튼이 나오지 않습니다.'),
     el('h3', {}, '쓰는 글자만 원래 순서로 조립한 결과'), recon);
 
   work.append(bar1, bar2, stageWrap, help, fixedFields, el('h3', { class: 'sub' }, '구분선 x'), splitFields, preview);
