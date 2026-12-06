@@ -40,11 +40,28 @@ header.top {
 }
 
 .brand {
-  font-weight: 800;
-  color: var(--accent);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: "Black Han Sans", "Malgun Gothic", sans-serif;
+  font-weight: 400;
+  line-height: 1;
   text-decoration: none;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
+
+.brand .em {
+  color: #ffc928;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 0 #000;
+}
+
+.brand .rest {
+  color: #111;
+  text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff;
+}
+
+.brand-ko { font-size: 24px; letter-spacing: 0.01em; }
+.brand-en { font-size: 13px; letter-spacing: 0.06em; }
 
 nav { display: flex; gap: 4px; }
 
@@ -533,7 +550,8 @@ h3.sub { margin-bottom: 0; }
 
 @media (max-width: 720px) {
   header.top { gap: 8px; padding: 6px 10px; }
-  .brand { font-size: 14px; }
+  .brand-ko { font-size: 20px; }
+  .brand-en { display: none; }
   nav a { padding: 6px 10px; }
   .view-compose { overflow: hidden; }
   .stage-area { flex: 0 0 auto; height: 40vh; min-height: 200px; padding: 8px 4px 4px; gap: 4px; }
