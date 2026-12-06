@@ -80,6 +80,8 @@ export function mountEditor(root, route) {
       el('button', { class: 'btn', onclick: loadSamples }, '예시 불러오기')),
     ul,
     el('p', { class: 'hint' }, '이미지를 끌어다 놓거나 Ctrl+V로 붙여 넣어도 됩니다.'),
+    el('p', { class: 'credit' }, 'Inspired by ',
+      el('a', { href: 'https://namu.wiki/w/%EC%9D%B4%EA%B1%B4%20%EC%A0%9C%EB%8C%80%EB%A1%9C%20%EB%90%9C%20%EC%95%94%EC%BB%B7%EC%9D%B4%EB%8B%A4', target: '_blank', rel: 'noopener' }, '이건 제대로 된 암컷이다 (나무위키)')),
     fileInput, importInput);
 
   const work = el('section', { class: 'work' });

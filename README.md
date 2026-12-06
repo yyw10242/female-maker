@@ -85,4 +85,4 @@
 
 ---
 
-<sub>개발 문서: [DEVELOPMENT.md](DEVELOPMENT.md)</sub>
+<sub>Inspired by [이건 제대로 된 암컷이다 (나무위키)](https://namu.wiki/w/%EC%9D%B4%EA%B1%B4%20%EC%A0%9C%EB%8C%80%EB%A1%9C%20%EB%90%9C%20%EC%95%94%EC%BB%B7%EC%9D%B4%EB%8B%A4) · 개발 문서: [DEVELOPMENT.md](DEVELOPMENT.md)</sub>

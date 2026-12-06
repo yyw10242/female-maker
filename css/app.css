@@ -131,6 +131,10 @@ input[type="text"], input[type="number"], select {
 .num { width: 86px; }
 .spacer { flex: 1 1 auto; }
 .hint { margin: 0; color: var(--muted); font-size: 12px; }
+.credit { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+.plist .credit { margin-top: auto; }
+.credit a { color: var(--muted); }
+.credit a:hover { color: var(--accent); }
 .check, .inline { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
 
 h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
