@@ -86,8 +86,6 @@ export async function createFromBlob(blob, name) {
     xEnd,
     splits: evenSplits(xStart, xEnd, 5),
     skip: [],
-    edgeLead: false,
-    edgeTrail: false,
     createdAt: Date.now(),
   };
   await store.putImage(id, blob);

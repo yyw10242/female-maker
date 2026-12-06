@@ -41,7 +41,7 @@ export function charRect(preset, index) {
   return { sx: x0, sy: y0, sw: x1 - x0, sh: y1 - y0 };
 }
 
-export function buildSegments(sequence, presetsById) {
+export function buildSegments(sequence, presetsById, edges = {}) {
   const valid = sequence.filter((item) => {
     const p = presetsById.get(item.presetId);
     return p && isUsable(p, item.index);
@@ -56,8 +56,8 @@ export function buildSegments(sequence, presetsById) {
       && usable[usable.indexOf(prev.index) + 1] === item.index;
     let x0 = (joinsPrev ? b[prev.index + 1] : b[item.index]) * p.w;
     let x1 = b[item.index + 1] * p.w;
-    if (pos === 0 && item.index === usable[0] && p.edgeLead) x0 = 0;
-    if (pos === last && item.index === usable[usable.length - 1] && p.edgeTrail) x1 = p.w;
+    if (pos === 0 && item.index === usable[0] && edges.lead) x0 = 0;
+    if (pos === last && item.index === usable[usable.length - 1] && edges.trail) x1 = p.w;
     return {
       presetId: p.id,
       index: item.index,

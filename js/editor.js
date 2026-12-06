@@ -169,32 +169,21 @@ export function mountEditor(root, route) {
       scheduleSave();
     },
   });
-  const checkbox = (label, key) => el('label', { class: 'check' },
-    el('input', {
-      type: 'checkbox',
-      checked: !!current[key],
-      onchange: (e) => {
-        current[key] = e.target.checked;
-        schedulePreview();
-        scheduleSave();
-      },
-    }),
-    label);
   const exportBtn = el('button', { class: 'btn', onclick: exportPreset }, '내보내기');
   const deleteBtn = twoStep(el('button', { class: 'btn danger-outline' }, '프리셋 삭제'), '한 번 더 누르면 삭제', deleteCurrent);
 
   const countInput = el('input', { type: 'number', class: 'num', min: 1, max: MAX_CHARS, value: px.splits.length + 1 });
   const zoomSelect = el('select', { onchange: (e) => { zoomMode = e.target.value; layoutStage(); } },
     ...ZOOMS.map(([v, label]) => el('option', { value: v }, label)));
-  const delSplitBtn = el('button', { class: 'btn', onclick: deleteSelectedSplit, disabled: true }, '선택한 구분점 삭제');
+  const delSplitBtn = el('button', { class: 'btn', onclick: deleteSelectedSplit, disabled: true }, '선택한 구분선 삭제');
 
   const bar1 = el('div', { class: 'bar' },
-    nameInput, checkbox('첫 글자 앞 여백', 'edgeLead'), checkbox('마지막 글자 뒤 여백', 'edgeTrail'),
+    nameInput,
     el('span', { class: 'spacer' }), saveState, exportBtn, deleteBtn);
   const bar2 = el('div', { class: 'bar' },
     el('label', { class: 'inline' }, '글자 수 ', countInput),
     el('button', { class: 'btn', onclick: applyEven }, '균등 배치'),
-    el('button', { class: 'btn', onclick: addSplitWidest }, '구분점 추가'),
+    el('button', { class: 'btn', onclick: addSplitWidest }, '구분선 추가'),
     delSplitBtn,
     el('span', { class: 'spacer' }),
     el('label', { class: 'inline' }, '확대 ', zoomSelect));
@@ -204,7 +193,7 @@ export function mountEditor(root, route) {
   const stage = el('div', { class: 'stage' }, stageImg, overlay);
   const stageWrap = el('div', { class: 'stage-wrap' }, stage);
   const help = el('p', { class: 'hint' },
-    '선을 끌어서 옮기세요. 선을 누른 뒤 방향키로 1px(Shift: 10px)씩 움직입니다. 글자 영역을 두 번 누르면 구분점이 생기고, Delete로 선택한 구분점을 지웁니다. 열 번호를 누르면 쓰지 않음으로 바뀝니다.');
+    '선을 끌어서 옮기세요. 선을 누른 뒤 방향키로 1px(Shift: 10px)씩 움직입니다. 글자 영역을 두 번 누르면 구분선이 생기고, Delete로 선택한 구분선을 지웁니다. 열 번호를 누르면 쓰지 않음으로 바뀝니다.');
 
   const fieldInputs = new Map();
   const numField = (label, sel) => {
@@ -232,7 +221,7 @@ export function mountEditor(root, route) {
     el('p', { class: 'hint' }, '띄어쓰기 같은 열은 쓰지 않음으로 두세요. 구분은 그대로 남고, 조립 화면에 버튼이 나오지 않습니다.'),
     el('h3', {}, '쓰는 글자만 원래 순서로 조립한 결과'), recon);
 
-  work.append(bar1, bar2, stageWrap, help, fixedFields, el('h3', { class: 'sub' }, '구분점 x'), splitFields, preview);
+  work.append(bar1, bar2, stageWrap, help, fixedFields, el('h3', { class: 'sub' }, '구분선 x'), splitFields, preview);
 
   const lineEls = new Map();
   const labelEls = [];
@@ -324,7 +313,7 @@ export function mountEditor(root, route) {
       const node = el('div', {
         class: `line ${orient} k-${sel.kind}`,
         dataset: { kind: sel.kind, i: sel.i ?? -1 },
-        title: { top: '글자 위', bottom: '글자 아래', start: '시작', end: '끝', split: '구분점' }[sel.kind],
+        title: { top: '글자 위', bottom: '글자 아래', start: '시작', end: '끝', split: '구분선' }[sel.kind],
       });
       lineEls.set(keyOf(sel), node);
       overlay.append(node);
@@ -369,7 +358,7 @@ export function mountEditor(root, route) {
   function buildSplitFields() {
     for (const k of [...fieldInputs.keys()]) if (k.startsWith('split:')) fieldInputs.delete(k);
     splitFields.replaceChildren(...px.splits.map((_, i) => numField(`${i + 1}|${i + 2}`, { kind: 'split', i })));
-    if (!px.splits.length) splitFields.append(el('span', { class: 'hint' }, '구분점이 없습니다. 글자가 1개입니다.'));
+    if (!px.splits.length) splitFields.append(el('span', { class: 'hint' }, '구분선이 없습니다. 글자가 1개입니다.'));
     selectLine(selected);
   }
 
@@ -447,7 +436,7 @@ export function mountEditor(root, route) {
   function addSplitAt(x) {
     const v = Math.round(x);
     if (v <= px.start + MIN_GAP || v >= px.end - MIN_GAP) {
-      toast('구분점은 시작과 끝 사이에만 넣을 수 있습니다.');
+      toast('구분선은 시작과 끝 사이에만 넣을 수 있습니다.');
       return;
     }
     const arr = xs();
@@ -473,7 +462,7 @@ export function mountEditor(root, route) {
 
   function deleteSelectedSplit() {
     if (!selected || selected.kind !== 'split') {
-      toast('지울 구분점을 먼저 선택하세요.');
+      toast('지울 구분선을 먼저 선택하세요.');
       return;
     }
     const m = selected.i;

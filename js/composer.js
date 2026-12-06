@@ -3,7 +3,7 @@ import { buildSegments, computeLayout, usableIndices, DEFAULT_OPTIONS } from './
 import { renderStrip, renderComposite, renderCharButton, canvasToBlob, downloadBlob, timestamp } from './render.js';
 import { el, toast, twoStep } from './ui.js';
 
-const LS = { seq: 'fm.sequence', hidden: 'fm.hidden', opts: 'fm.align' };
+const LS = { seq: 'fm.sequence', hidden: 'fm.hidden', opts: 'fm.align', edges: 'fm.edges' };
 const DEFAULT_OPTS = { ...DEFAULT_OPTIONS, fill: 'blur', outline: false };
 const PREVIEW_MAX = 1000;
 const LONG_PRESS = 350;
@@ -47,6 +47,7 @@ export function mountComposer(root, route) {
     insertAt: null,
     hidden: new Set(readJson(LS.hidden, [])),
     opts: { ...DEFAULT_OPTS, ...readJson(LS.opts, {}) },
+    edges: { lead: false, trail: false, ...readJson(LS.edges, {}) },
     layout: null,
   };
   const cleanups = [];
@@ -65,7 +66,21 @@ export function mountComposer(root, route) {
   const clearBtn = twoStep(el('button', { class: 'btn danger-outline' }, '전체 지우기'), '한 번 더 누르면 전체 지우기', clearAll);
   const copyBtn = el('button', { class: 'btn', onclick: copyPng }, '클립보드 복사');
   const saveBtn = el('button', { class: 'btn primary', onclick: savePng }, 'PNG 저장');
-  const toolbar = el('div', { class: 'toolbar' }, clearBtn, el('span', { class: 'spacer' }), sizeLabel, copyBtn, saveBtn);
+  const edgeBox = (label, key, title) => el('label', { class: 'check', title },
+    el('input', {
+      type: 'checkbox',
+      checked: !!state.edges[key],
+      onchange: (e) => {
+        state.edges[key] = e.target.checked;
+        writeJson(LS.edges, state.edges);
+        renderPreview();
+      },
+    }),
+    label);
+  const toolbar = el('div', { class: 'toolbar' }, clearBtn,
+    edgeBox('첫 글자 앞 여백', 'lead', '맨 앞 띠가 원본 문장의 첫 글자일 때, 원본의 왼쪽 여백을 함께 그립니다.'),
+    edgeBox('마지막 글자 뒤 여백', 'trail', '맨 뒤 띠가 원본 문장의 마지막 글자일 때, 원본의 오른쪽 여백을 함께 그립니다.'),
+    el('span', { class: 'spacer' }), sizeLabel, copyBtn, saveBtn);
 
   const debugInfo = el('span', { class: 'debug-info' });
   const fillSelect = select(
@@ -127,7 +142,7 @@ export function mountComposer(root, route) {
   }
 
   function renderPreview() {
-    const L = computeLayout(buildSegments(state.sequence, presets.byId()), state.opts);
+    const L = computeLayout(buildSegments(state.sequence, presets.byId(), state.edges), state.opts);
     state.layout = L;
     track.replaceChildren();
     track.classList.toggle('outline', !!state.opts.outline);

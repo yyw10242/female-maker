@@ -6,15 +6,14 @@ const A = {
   id: 'a', w: 1000, h: 750,
   textTop: 0.84, textBottom: 0.94,
   xStart: 0.07, xEnd: 0.94, splits: [0.16, 0.25, 0.34],
-  edgeLead: true, edgeTrail: true,
 };
 const B = {
   id: 'b', w: 515, h: 388,
   textTop: 0.8, textBottom: 0.93,
   xStart: 0.12, xEnd: 0.88, splits: [0.3, 0.5],
-  edgeLead: false, edgeTrail: false,
 };
 const presets = new Map([[A.id, A], [B.id, B]]);
+const EDGES = { lead: true, trail: true };
 
 test('charRect returns source pixels of one character', () => {
   const r = charRect(A, 1);
@@ -28,7 +27,7 @@ test('charRect returns source pixels of one character', () => {
 test('single preset in original order reproduces the original size', () => {
   const seq = [0, 1, 2, 3].map((index) => ({ presetId: 'a', index }));
   for (const strategy of ['keep-top', 'crop']) {
-    const l = computeLayout(buildSegments(seq, presets), { strategy, bottomMargin: null });
+    const l = computeLayout(buildSegments(seq, presets, EDGES), { strategy, bottomMargin: null });
     assert.equal(l.width, 1000);
     assert.equal(l.height, 750);
     for (const s of l.strips) {
@@ -40,15 +39,15 @@ test('single preset in original order reproduces the original size', () => {
 
 test('edge margins apply only at the first and last output position', () => {
   const seq = [{ presetId: 'a', index: 1 }, { presetId: 'a', index: 0 }, { presetId: 'a', index: 3 }];
-  const segs = buildSegments(seq, presets);
+  const segs = buildSegments(seq, presets, EDGES);
   assert.equal(Math.round(segs[1].x0), 70);
   assert.equal(segs[2].x1, 1000);
-  const lead = buildSegments([{ presetId: 'a', index: 0 }], presets);
+  const lead = buildSegments([{ presetId: 'a', index: 0 }], presets, EDGES);
   assert.equal(lead[0].x0, 0);
 });
 
-test('edge margins stay off when the checkbox is off', () => {
-  const segs = buildSegments([{ presetId: 'b', index: 0 }, { presetId: 'b', index: 2 }], presets);
+test('edge margins stay off when the option is off', () => {
+  const segs = buildSegments([{ presetId: 'b', index: 0 }, { presetId: 'b', index: 2 }], presets, { lead: false, trail: false });
   assert.equal(Math.round(segs[0].x0), Math.round(0.12 * 515));
   assert.equal(Math.round(segs[1].x1), Math.round(0.88 * 515));
 });
@@ -165,14 +164,14 @@ test('skipped columns are not usable and edge margins move to the nearest usable
   const C = { ...A, id: 'c', skip: [0, 3] };
   const map = new Map([[C.id, C]]);
   assert.deepEqual(usableIndices(C), [1, 2]);
-  const segs = buildSegments([{ presetId: 'c', index: 0 }, { presetId: 'c', index: 1 }, { presetId: 'c', index: 2 }, { presetId: 'c', index: 3 }], map);
+  const segs = buildSegments([{ presetId: 'c', index: 0 }, { presetId: 'c', index: 1 }, { presetId: 'c', index: 2 }, { presetId: 'c', index: 3 }], map, EDGES);
   assert.deepEqual(segs.map((s) => s.index), [1, 2]);
   assert.equal(segs[0].x0, 0);
   assert.equal(segs[1].x1, 1000);
 });
 
 test('skipped columns between neighbours from the same preset are kept', () => {
-  const C = { ...A, id: 'c', edgeLead: false, edgeTrail: false, skip: [1] };
+  const C = { ...A, id: 'c', skip: [1] };
   const map = new Map([[C.id, C], [B.id, B]]);
   const joined = buildSegments([{ presetId: 'c', index: 0 }, { presetId: 'c', index: 2 }], map);
   assert.equal(Math.round(joined[1].x0), 160);
