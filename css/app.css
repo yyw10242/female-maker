@@ -283,6 +283,12 @@ h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); 
 
 .size-label { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
+.height-group { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.height-group[hidden] { display: none; }
+.height-range { width: 180px; accent-color: var(--accent); }
+.height-group .num { width: 76px; }
+.height-group .unit { color: var(--muted); font-size: 13px; }
+
 .debug {
   display: flex;
   flex-wrap: wrap;

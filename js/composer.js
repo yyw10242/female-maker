@@ -9,6 +9,8 @@ const PREVIEW_MAX = 1000;
 const LONG_PRESS = 350;
 const DRAG_THRESHOLD = 6;
 const DEL_H = 34;
+const RANGE_STEPS = 1000;
+const FILL_OPTIONS = [['blur', '흐림 채우기'], ['stretch', '가장자리 늘리기'], ['mirror', '거울 반사'], ['none', '채우지 않음']];
 
 function readJson(key, fallback) {
   try {
@@ -62,6 +64,19 @@ export function mountComposer(root, route) {
   const rightBtn = el('button', { class: 'nav-btn', 'aria-label': '오른쪽으로 스크롤', title: '오른쪽으로' }, '▶');
   const stageArea = el('section', { class: 'stage-area' }, leftBtn, scroller, rightBtn);
 
+  const fillMain = select(FILL_OPTIONS, state.opts.fill, (v) => setOpt('fill', v));
+  const heightRange = el('input', { type: 'range', class: 'height-range', min: 0, max: RANGE_STEPS, step: 1, 'aria-label': '결과 높이' });
+  const heightNum = el('input', { type: 'number', class: 'num', step: 1, 'aria-label': '결과 높이 (px)' });
+  const heightGroup = el('span', { class: 'height-group' },
+    heightRange, heightNum, el('span', { class: 'unit' }, 'px'),
+    el('label', { class: 'inline' }, '빈 영역 ', fillMain));
+  const customBox = el('label', { class: 'check', title: '결과 높이를 직접 정합니다. 위쪽이 모자란 띠는 빈 영역을 채웁니다.' },
+    el('input', {
+      type: 'checkbox',
+      checked: !!state.opts.customHeight,
+      onchange: (e) => setOpt('customHeight', e.target.checked),
+    }),
+    '높이 직접 지정');
   const sizeLabel = el('span', { class: 'size-label' });
   const clearBtn = twoStep(el('button', { class: 'btn danger-outline' }, '전체 지우기'), '한 번 더 누르면 전체 지우기', clearAll);
   const copyBtn = el('button', { class: 'btn', onclick: copyPng }, '클립보드 복사');
@@ -80,12 +95,11 @@ export function mountComposer(root, route) {
   const toolbar = el('div', { class: 'toolbar' }, clearBtn,
     edgeBox('첫 글자 앞 여백', 'lead', '맨 앞 띠가 원본 문장의 첫 글자일 때, 원본의 왼쪽 여백을 함께 그립니다.'),
     edgeBox('마지막 글자 뒤 여백', 'trail', '맨 뒤 띠가 원본 문장의 마지막 글자일 때, 원본의 오른쪽 여백을 함께 그립니다.'),
+    customBox, heightGroup,
     el('span', { class: 'spacer' }), sizeLabel, copyBtn, saveBtn);
 
   const debugInfo = el('span', { class: 'debug-info' });
-  const fillSelect = select(
-    [['blur', '흐림 채우기'], ['stretch', '가장자리 늘리기'], ['mirror', '거울 반사'], ['none', '채우지 않음']],
-    state.opts.fill, (v) => setOpt('fill', v));
+  const fillSelect = select(FILL_OPTIONS, state.opts.fill, (v) => setOpt('fill', v));
   const debugPanel = route.debug
     ? el('div', { class: 'debug' },
       el('strong', {}, '테스트'),
@@ -110,8 +124,46 @@ export function mountComposer(root, route) {
 
   function setOpt(key, value) {
     state.opts[key] = value;
+    if (key === 'fill') {
+      fillSelect.value = value;
+      fillMain.value = value;
+    }
     writeJson(LS.opts, state.opts);
     renderPreview();
+  }
+
+  let rangeFrame = 0;
+  function setTopRatio(ratio) {
+    state.opts.topRatio = Math.min(1, Math.max(0, ratio));
+    writeJson(LS.opts, state.opts);
+    if (rangeFrame) return;
+    rangeFrame = requestAnimationFrame(() => {
+      rangeFrame = 0;
+      renderPreview();
+    });
+  }
+
+  heightRange.addEventListener('input', () => setTopRatio(Number(heightRange.value) / RANGE_STEPS));
+  heightNum.addEventListener('change', () => {
+    const L = state.layout;
+    const v = Number(heightNum.value);
+    if (!L || !Number.isFinite(v) || L.maxHeight <= L.minHeight) {
+      renderPreview();
+      return;
+    }
+    setTopRatio((v - L.minHeight) / (L.maxHeight - L.minHeight));
+  });
+
+  function updateHeightControls(L) {
+    heightGroup.hidden = !state.opts.customHeight;
+    const fixed = !L.strips.length || L.maxHeight <= L.minHeight;
+    heightRange.disabled = fixed;
+    heightNum.disabled = fixed;
+    heightRange.value = String(Math.round((state.opts.topRatio ?? 0) * RANGE_STEPS));
+    heightNum.min = String(L.minHeight);
+    heightNum.max = String(L.maxHeight);
+    heightRange.title = `${L.minHeight}px ~ ${L.maxHeight}px`;
+    if (document.activeElement !== heightNum) heightNum.value = String(L.height || '');
   }
 
   function slot(pos) {
@@ -146,7 +198,8 @@ export function mountComposer(root, route) {
     state.layout = L;
     track.replaceChildren();
     track.classList.toggle('outline', !!state.opts.outline);
-    fillSelect.disabled = state.opts.strategy === 'crop';
+    fillSelect.disabled = state.opts.strategy === 'crop' && !state.opts.customHeight;
+    updateHeightControls(L);
     const empty = L.strips.length === 0;
     saveBtn.disabled = empty;
     copyBtn.disabled = empty;
@@ -406,6 +459,7 @@ export function mountComposer(root, route) {
   renderPreview();
 
   return () => {
+    cancelAnimationFrame(rangeFrame);
     endDrag();
     for (const fn of cleanups) fn();
   };

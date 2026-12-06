@@ -8,6 +8,8 @@ export const DEFAULT_OPTIONS = {
   anchor: 'bottom',
   tolerance: 0,
   bottomMargin: 0.15,
+  customHeight: false,
+  topRatio: 0.5,
 };
 
 export function boundaries(preset) {
@@ -100,9 +102,9 @@ export function scaleFor(textHeight, refHeight, tolerance) {
 }
 
 export function computeLayout(segments, options = {}) {
-  const { strategy, reference, anchor, tolerance, bottomMargin } = { ...DEFAULT_OPTIONS, ...options };
+  const { strategy, reference, anchor, tolerance, bottomMargin, customHeight, topRatio } = { ...DEFAULT_OPTIONS, ...options };
   if (segments.length === 0) {
-    return { width: 0, height: 0, refPresetId: null, strips: [] };
+    return { width: 0, height: 0, minHeight: 0, maxHeight: 0, refPresetId: null, strips: [] };
   }
   const ref = referenceHeight(segments, reference);
   const scaled = segments.map((s) => {
@@ -115,7 +117,11 @@ export function computeLayout(segments, options = {}) {
     };
   });
   const aboves = scaled.map((s) => s.above);
-  const above = strategy === 'crop' ? Math.min(...aboves) : Math.max(...aboves);
+  const minAbove = Math.min(...aboves);
+  const maxAbove = Math.max(...aboves);
+  const t = Math.min(1, Math.max(0, Number(topRatio) || 0));
+  let above = strategy === 'crop' ? minAbove : maxAbove;
+  if (customHeight) above = minAbove + (maxAbove - minAbove) * t;
   const roomBelow = Math.min(...scaled.map((s) => s.below));
   const textBottomGap = anchor === 'center' ? ref.height / 2 : 0;
   const below = typeof bottomMargin === 'number'
@@ -148,6 +154,8 @@ export function computeLayout(segments, options = {}) {
   return {
     width: Math.round(pos),
     height,
+    minHeight: Math.max(1, Math.round(minAbove + below)),
+    maxHeight: Math.max(1, Math.round(maxAbove + below)),
     refPresetId: ref.presetId,
     strips,
   };

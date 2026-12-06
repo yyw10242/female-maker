@@ -180,3 +180,21 @@ test('skipped columns between neighbours from the same preset are kept', () => {
   const other = buildSegments([{ presetId: 'c', index: 0 }, { presetId: 'b', index: 0 }, { presetId: 'c', index: 2 }], map);
   assert.equal(Math.round(other[2].x0), 250);
 });
+
+test('custom height moves between the cropped and the full top', () => {
+  const seq = [{ presetId: 'b', index: 0 }, { presetId: 'a', index: 1 }];
+  const segs = buildSegments(seq, presets);
+  const lo = computeLayout(segs, { customHeight: true, topRatio: 0 });
+  const hi = computeLayout(segs, { customHeight: true, topRatio: 1 });
+  const mid = computeLayout(segs, { customHeight: true, topRatio: 0.5 });
+  const auto = computeLayout(segs);
+  assert.equal(lo.height, auto.height);
+  assert.equal(lo.height, lo.minHeight);
+  assert.equal(hi.height, hi.maxHeight);
+  assert.ok(lo.height < mid.height && mid.height < hi.height);
+  for (const s of lo.strips) assert.equal(s.gap, 0);
+  assert.ok(hi.strips.some((s) => s.gap > 0));
+  const bottomLo = lo.strips.map((s, i) => lo.height - (s.dy + segs[i].bottom * s.scale));
+  const bottomHi = hi.strips.map((s, i) => hi.height - (s.dy + segs[i].bottom * s.scale));
+  assert.ok(Math.abs(bottomLo[0] - bottomHi[0]) < 1);
+});
