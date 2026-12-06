@@ -1,6 +1,6 @@
 import * as presets from './presets.js';
 import { charCount, buildSegments, computeLayout } from './layout.js';
-import { renderCharButton, renderComposite, downloadBlob } from './render.js';
+import { renderCharButton, renderComposite, downloadBlob, timestamp } from './render.js';
 import { el, toast, twoStep, isTyping, imageFilesFrom } from './ui.js';
 
 const MIN_GAP = 2;
@@ -42,6 +42,12 @@ export function mountEditor(root, route) {
     cleanups.push(() => target.removeEventListener(type, fn, opts));
   };
 
+  let beforeExport = async () => {};
+  const go = (hash) => {
+    if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+    else location.hash = hash;
+  };
+
   let current = route.id ? presets.get(route.id) : presets.get(lastPresetId()) ?? presets.all()[0] ?? null;
   if (route.id && !current) toast('프리셋을 찾을 수 없습니다.', 'error');
   rememberPreset(current?.id ?? null);
@@ -69,7 +75,8 @@ export function mountEditor(root, route) {
   const aside = el('aside', { class: 'plist' },
     el('div', { class: 'plist-actions' },
       el('button', { class: 'btn primary', onclick: () => fileInput.click() }, '이미지 추가'),
-      el('button', { class: 'btn', onclick: () => importInput.click() }, '가져오기')),
+      el('button', { class: 'btn', onclick: () => importInput.click() }, '가져오기'),
+      el('button', { class: 'btn', onclick: exportAll, disabled: !presets.all().length }, '전체 내보내기')),
     ul,
     el('p', { class: 'hint' }, '이미지를 끌어다 놓거나 Ctrl+V로 붙여 넣어도 됩니다.'),
     fileInput, importInput);
@@ -95,17 +102,32 @@ export function mountEditor(root, route) {
 
   async function importFiles(files) {
     let last = null;
+    const added = new Set();
+    const updated = new Set();
     for (const f of files) {
       try {
-        last = await presets.importFile(f);
+        const before = new Set(presets.all().map((p) => p.id));
+        const list = await presets.importFile(f);
+        for (const p of list) (before.has(p.id) && !added.has(p.id) ? updated : added).add(p.id);
+        last = list[list.length - 1] ?? last;
       } catch {
         toast(`프리셋 파일이 아닙니다: ${f.name}`, 'error');
       }
     }
     if (last) {
-      toast('프리셋을 가져왔습니다.');
-      location.hash = `#/editor/${encodeURIComponent(last.id)}`;
+      const parts = [];
+      if (added.size) parts.push(`${added.size}개 추가`);
+      for (const id of added) updated.delete(id);
+      if (updated.size) parts.push(`${updated.size}개 덮어씀`);
+      toast(`프리셋을 가져왔습니다: ${parts.join(', ')}`);
+      go(`#/editor/${encodeURIComponent(last.id)}`);
     }
+  }
+
+  async function exportAll() {
+    await beforeExport();
+    downloadBlob(await presets.exportAllFile(), `female-maker-presets-${timestamp()}.json`);
+    toast(`프리셋 ${presets.all().length}개를 파일 하나로 내보냈습니다.`);
   }
 
   on(root, 'dragover', (e) => {
@@ -550,6 +572,8 @@ export function mountEditor(root, route) {
   });
   ro.observe(stageWrap);
   cleanups.push(() => ro.disconnect());
+
+  beforeExport = flushSave;
 
   buildOverlay();
   buildSplitFields();

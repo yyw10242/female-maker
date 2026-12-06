@@ -118,32 +118,48 @@ function blobToDataUrl(blob) {
   });
 }
 
+async function entryFor(id) {
+  return { preset: get(id), image: await blobToDataUrl(await store.getImage(id)) };
+}
+
 export async function exportFile(id) {
-  const preset = get(id);
-  const blob = await store.getImage(id);
-  const data = {
-    format: 'female-maker-preset',
-    version: 1,
-    preset,
-    image: await blobToDataUrl(blob),
-  };
+  const data = { format: 'female-maker-preset', version: 1, ...(await entryFor(id)) };
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
+}
+
+export async function exportAllFile() {
+  const entries = [];
+  for (const p of presets) entries.push(await entryFor(p.id));
+  const data = { format: 'female-maker-presets', version: 1, presets: entries };
+  return new Blob([JSON.stringify(data)], { type: 'application/json' });
+}
+
+async function importEntry(entry) {
+  if (!entry?.preset || !entry.image) throw new Error('format');
+  const blob = await (await fetch(entry.image)).blob();
+  const img = await decodeBlob(blob);
+  const id = entry.preset.id || store.newId();
+  const existing = get(id);
+  const preset = { ...entry.preset, id, w: img.naturalWidth, h: img.naturalHeight, createdAt: existing?.createdAt ?? Date.now() };
+  await store.putImage(id, blob);
+  await store.putPreset(preset);
+  const old = images.get(id);
+  if (old) URL.revokeObjectURL(old.src);
+  images.set(id, img);
+  if (existing) presets[presets.indexOf(existing)] = preset;
+  else presets.push(preset);
+  return preset;
 }
 
 export async function importFile(file) {
   const data = JSON.parse(await file.text());
-  if (data?.format !== 'female-maker-preset' || !data.preset || !data.image) {
-    throw new Error('format');
+  if (data?.format === 'female-maker-presets' && Array.isArray(data.presets)) {
+    const out = [];
+    for (const entry of data.presets) out.push(await importEntry(entry));
+    return out;
   }
-  const blob = await (await fetch(data.image)).blob();
-  const img = await decodeBlob(blob);
-  const id = get(data.preset.id) ? store.newId() : data.preset.id || store.newId();
-  const preset = { ...data.preset, id, w: img.naturalWidth, h: img.naturalHeight, createdAt: Date.now() };
-  await store.putImage(id, blob);
-  await store.putPreset(preset);
-  images.set(id, img);
-  presets.push(preset);
-  return preset;
+  if (data?.format === 'female-maker-preset') return [await importEntry(data)];
+  throw new Error('format');
 }
 
 export function sanitizeSequence(sequence) {

@@ -315,7 +315,19 @@ h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); 
   padding: 10px 14px 14px;
 }
 
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.chips {
+  position: sticky;
+  top: -10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -10px -14px 10px;
+  padding: 10px 14px 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
 .chips-label { margin-right: 4px; color: var(--muted); font-size: 13px; }
 
 .chip {
@@ -372,7 +384,7 @@ h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); 
   background: var(--panel);
 }
 
-.plist-actions { display: flex; gap: 6px; }
+.plist-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .plist-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 
 .plist-items a {
