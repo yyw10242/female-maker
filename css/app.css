@@ -318,8 +318,20 @@ h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); 
 .char canvas { display: block; width: auto; height: 48px; }
 .char:hover { border-color: var(--accent); }
 .char:active { transform: translateY(1px); }
-.char.static { cursor: default; }
-.char.static:hover { border-color: var(--line); }
+.char.toggle { position: relative; }
+.char.toggle.skipped canvas { opacity: 0.25; }
+.char.toggle.skipped::after {
+  content: "쓰지 않음";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ff8d90;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 0 3px #000;
+}
 
 .plist {
   flex: 0 0 230px;
@@ -411,15 +423,30 @@ h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); 
 
 .clabel {
   position: absolute;
-  padding-bottom: 2px;
+  z-index: 4;
+  min-height: 18px;
+  margin: 0;
+  padding: 0 0 2px;
   transform: translateY(-100%);
   overflow: hidden;
+  border: 0;
+  background: transparent;
   color: #fff;
+  font: inherit;
   font-size: 11px;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
   text-shadow: 0 0 3px #000, 0 0 3px #000;
+  cursor: pointer;
+}
+
+.clabel:hover { color: var(--accent); }
+.clabel.skipped { color: #ff8d90; }
+
+.skipcol {
+  position: absolute;
+  background: repeating-linear-gradient(135deg, rgba(229, 72, 77, 0.45) 0 6px, rgba(0, 0, 0, 0.35) 6px 12px);
   pointer-events: none;
 }
 

@@ -1,6 +1,13 @@
-export const STRATEGIES = ['keep-top', 'crop'];
+export const STRATEGIES = ['crop', 'keep-top'];
 export const REFERENCES = ['dominant', 'first'];
+export const ANCHORS = ['bottom', 'center'];
 export const FILLS = ['blur', 'stretch', 'mirror', 'none'];
+export const DEFAULT_OPTIONS = {
+  strategy: 'crop',
+  reference: 'dominant',
+  anchor: 'bottom',
+  tolerance: 0.15,
+};
 
 export function boundaries(preset) {
   return [preset.xStart, ...preset.splits, preset.xEnd];
@@ -8,6 +15,20 @@ export function boundaries(preset) {
 
 export function charCount(preset) {
   return preset.splits.length + 1;
+}
+
+export function isSkipped(preset, index) {
+  return Array.isArray(preset.skip) && preset.skip.includes(index);
+}
+
+export function isUsable(preset, index) {
+  return Number.isInteger(index) && index >= 0 && index < charCount(preset) && !isSkipped(preset, index);
+}
+
+export function usableIndices(preset) {
+  const out = [];
+  for (let i = 0; i < charCount(preset); i++) if (!isSkipped(preset, i)) out.push(i);
+  return out;
 }
 
 export function charRect(preset, index) {
@@ -22,16 +43,17 @@ export function charRect(preset, index) {
 export function buildSegments(sequence, presetsById) {
   const valid = sequence.filter((item) => {
     const p = presetsById.get(item.presetId);
-    return p && item.index >= 0 && item.index < charCount(p);
+    return p && isUsable(p, item.index);
   });
   const last = valid.length - 1;
   return valid.map((item, pos) => {
     const p = presetsById.get(item.presetId);
     const b = boundaries(p);
+    const usable = usableIndices(p);
     let x0 = b[item.index] * p.w;
     let x1 = b[item.index + 1] * p.w;
-    if (pos === 0 && item.index === 0 && p.edgeLead) x0 = 0;
-    if (pos === last && item.index === charCount(p) - 1 && p.edgeTrail) x1 = p.w;
+    if (pos === 0 && item.index === usable[0] && p.edgeLead) x0 = 0;
+    if (pos === last && item.index === usable[usable.length - 1] && p.edgeTrail) x1 = p.w;
     return {
       presetId: p.id,
       index: item.index,
@@ -65,20 +87,27 @@ function referenceHeight(segments, reference) {
   return { height: best.height, presetId: best.presetId };
 }
 
+export function scaleFor(textHeight, refHeight, tolerance) {
+  const t = Math.max(0, tolerance ?? 0);
+  const lo = (refHeight * (1 - t)) / textHeight;
+  const hi = (refHeight * (1 + t)) / textHeight;
+  if (t === 0) return refHeight / textHeight;
+  return Math.min(hi, Math.max(lo, 1));
+}
+
 export function computeLayout(segments, options = {}) {
-  const strategy = options.strategy ?? 'keep-top';
-  const reference = options.reference ?? 'dominant';
+  const { strategy, reference, anchor, tolerance } = { ...DEFAULT_OPTIONS, ...options };
   if (segments.length === 0) {
     return { width: 0, height: 0, refPresetId: null, strips: [] };
   }
   const ref = referenceHeight(segments, reference);
   const scaled = segments.map((s) => {
-    const scale = ref.height / (s.bottom - s.top);
-    const center = ((s.top + s.bottom) / 2) * scale;
+    const scale = scaleFor(s.bottom - s.top, ref.height, tolerance);
+    const line = anchor === 'center' ? (s.top + s.bottom) / 2 : s.bottom;
     return {
       scale,
-      above: center,
-      below: s.h * scale - center,
+      above: line * scale,
+      below: (s.h - line) * scale,
     };
   });
   const aboves = scaled.map((s) => s.above);

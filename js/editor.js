@@ -149,6 +149,7 @@ export function mountEditor(root, route) {
     start: Math.round(current.xStart * W),
     end: Math.round(current.xEnd * W),
     splits: current.splits.map((r) => Math.round(r * W)),
+    skip: new Set(Array.isArray(current.skip) ? current.skip : []),
   };
   let selected = null;
   let zoomMode = 'fit';
@@ -203,7 +204,7 @@ export function mountEditor(root, route) {
   const stage = el('div', { class: 'stage' }, stageImg, overlay);
   const stageWrap = el('div', { class: 'stage-wrap' }, stage);
   const help = el('p', { class: 'hint' },
-    '선을 끌어서 옮기세요. 선을 누른 뒤 방향키로 1px(Shift: 10px)씩 움직입니다. 글자 영역을 두 번 누르면 구분점이 생기고, Delete로 선택한 구분점을 지웁니다.');
+    '선을 끌어서 옮기세요. 선을 누른 뒤 방향키로 1px(Shift: 10px)씩 움직입니다. 글자 영역을 두 번 누르면 구분점이 생기고, Delete로 선택한 구분점을 지웁니다. 열 번호를 누르면 쓰지 않음으로 바뀝니다.');
 
   const fieldInputs = new Map();
   const numField = (label, sel) => {
@@ -227,8 +228,9 @@ export function mountEditor(root, route) {
   const btnRow = el('div', { class: 'row-btns' });
   const recon = el('div', { class: 'recon' });
   const preview = el('div', { class: 'epreview' },
-    el('h3', {}, '글자 버튼'), btnRow,
-    el('h3', {}, '원래 순서로 조립한 결과'), recon);
+    el('h3', {}, '글자 버튼 (누르면 쓰지 않음 / 사용 전환)'), btnRow,
+    el('p', { class: 'hint' }, '띄어쓰기 같은 열은 쓰지 않음으로 두세요. 구분은 그대로 남고, 조립 화면에 버튼이 나오지 않습니다.'),
+    el('h3', {}, '쓰는 글자만 원래 순서로 조립한 결과'), recon);
 
   work.append(bar1, bar2, stageWrap, help, fixedFields, el('h3', { class: 'sub' }, '구분점 x'), splitFields, preview);
 
@@ -276,6 +278,7 @@ export function mountEditor(root, route) {
     current.xStart = px.start / W;
     current.xEnd = px.end / W;
     current.splits = px.splits.map((x) => x / W);
+    current.skip = [...px.skip].filter((i) => i <= px.splits.length).sort((a, b) => a - b);
     positionOverlay();
     renderFields();
     schedulePreview();
@@ -305,9 +308,17 @@ export function mountEditor(root, route) {
     band = el('div', { class: 'band' });
     overlay.append(band);
     for (let i = 0; i < px.splits.length + 1; i++) {
-      const label = el('div', { class: 'clabel' }, String(i + 1));
-      labelEls.push(label);
-      overlay.append(label);
+      const shade = el('div', { class: 'skipcol' });
+      const label = el('button', {
+        class: 'clabel',
+        title: '누르면 이 열을 쓰지 않음 / 사용으로 바꿉니다',
+        onclick: (e) => {
+          e.stopPropagation();
+          toggleSkip(i);
+        },
+      }, String(i + 1));
+      labelEls.push({ label, shade });
+      overlay.append(shade, label);
     }
     const add = (sel, orient) => {
       const node = el('div', {
@@ -334,10 +345,18 @@ export function mountEditor(root, route) {
     band.style.left = `${px.start * z}px`;
     band.style.width = `${(px.end - px.start) * z}px`;
     const arr = xs();
-    labelEls.forEach((label, i) => {
+    labelEls.forEach(({ label, shade }, i) => {
+      const skipped = px.skip.has(i);
       label.style.left = `${arr[i] * z}px`;
       label.style.width = `${(arr[i + 1] - arr[i]) * z}px`;
       label.style.top = `${px.top * z}px`;
+      label.classList.toggle('skipped', skipped);
+      label.textContent = skipped ? '공백' : String(i + 1);
+      shade.hidden = !skipped;
+      shade.style.left = `${arr[i] * z}px`;
+      shade.style.width = `${(arr[i + 1] - arr[i]) * z}px`;
+      shade.style.top = `${px.top * z}px`;
+      shade.style.height = `${(px.bottom - px.top) * z}px`;
     });
     for (const node of lineEls.values()) {
       const kind = node.dataset.kind;
@@ -373,10 +392,28 @@ export function mountEditor(root, route) {
     positionOverlay();
   }
 
+  function toggleSkip(i) {
+    if (px.skip.has(i)) px.skip.delete(i);
+    else px.skip.add(i);
+    commit();
+  }
+
+  function remapSkip(fn) {
+    const next = new Set();
+    for (const i of px.skip) for (const j of fn(i)) next.add(j);
+    px.skip = next;
+  }
+
   function renderPreview() {
     const n = px.splits.length + 1;
-    btnRow.replaceChildren(...Array.from({ length: n }, (_, i) =>
-      el('div', { class: 'char static', title: `${i + 1}번째 글자` }, renderCharButton(img, current, i))));
+    btnRow.replaceChildren(...Array.from({ length: n }, (_, i) => {
+      const skipped = px.skip.has(i);
+      return el('button', {
+        class: `char toggle${skipped ? ' skipped' : ''}`,
+        title: skipped ? `${i + 1}번째 열: 쓰지 않음 (누르면 사용)` : `${i + 1}번째 열: 사용 (누르면 쓰지 않음)`,
+        onclick: () => toggleSkip(i),
+      }, renderCharButton(img, current, i));
+    }));
     const seq = Array.from({ length: n }, (_, i) => ({ presetId: current.id, index: i }));
     const map = new Map([[current.id, current]]);
     const L = computeLayout(buildSegments(seq, map));
@@ -418,6 +455,7 @@ export function mountEditor(root, route) {
       if (v > arr[k] && v < arr[k + 1]) {
         if (v - arr[k] < MIN_GAP || arr[k + 1] - v < MIN_GAP) return;
         px.splits.splice(k, 0, v);
+        remapSkip((i) => (i < k ? [i] : i === k ? [k, k + 1] : [i + 1]));
         selected = { kind: 'split', i: k };
         structural();
         return;
@@ -438,7 +476,10 @@ export function mountEditor(root, route) {
       toast('지울 구분점을 먼저 선택하세요.');
       return;
     }
-    px.splits.splice(selected.i, 1);
+    const m = selected.i;
+    const merged = px.skip.has(m) && px.skip.has(m + 1);
+    px.splits.splice(m, 1);
+    remapSkip((i) => (i < m ? [i] : i > m + 1 ? [i - 1] : merged ? [m] : []));
     selected = null;
     structural();
   }
@@ -446,6 +487,7 @@ export function mountEditor(root, route) {
   function applyEven() {
     const n = clamp(Math.round(Number(countInput.value) || 1), 1, MAX_CHARS);
     px.splits = presets.evenSplits(px.start, px.end, n).map(Math.round);
+    px.skip = new Set();
     selected = null;
     structural();
   }
@@ -487,7 +529,7 @@ export function mountEditor(root, route) {
   on(overlay, 'pointerup', stopDrag);
   on(overlay, 'pointercancel', stopDrag);
   on(stage, 'dblclick', (e) => {
-    if (e.target.closest('.line')) return;
+    if (e.target.closest('.line, .clabel')) return;
     const r = stage.getBoundingClientRect();
     addSplitAt((e.clientX - r.left) / z);
   });

@@ -1,10 +1,10 @@
 import * as presets from './presets.js';
-import { buildSegments, computeLayout, charCount } from './layout.js';
+import { buildSegments, computeLayout, usableIndices, DEFAULT_OPTIONS } from './layout.js';
 import { renderStrip, renderComposite, renderCharButton, canvasToBlob, downloadBlob, timestamp } from './render.js';
 import { el, toast, twoStep } from './ui.js';
 
-const LS = { seq: 'fm.sequence', hidden: 'fm.hidden', opts: 'fm.options' };
-const DEFAULT_OPTS = { strategy: 'keep-top', reference: 'dominant', fill: 'blur', outline: false };
+const LS = { seq: 'fm.sequence', hidden: 'fm.hidden', opts: 'fm.layout' };
+const DEFAULT_OPTS = { ...DEFAULT_OPTIONS, fill: 'blur', outline: false };
 const PREVIEW_MAX = 1000;
 const LONG_PRESS = 350;
 const DRAG_THRESHOLD = 6;
@@ -74,7 +74,9 @@ export function mountComposer(root, route) {
   const debugPanel = route.debug
     ? el('div', { class: 'debug' },
       el('strong', {}, '테스트'),
-      el('label', {}, '위쪽 ', select([['keep-top', 'S2 위쪽 유지'], ['crop', 'S1 위아래 자르기']], state.opts.strategy, (v) => setOpt('strategy', v))),
+      el('label', {}, '위쪽 ', select([['crop', 'S1 위아래 자르기'], ['keep-top', 'S2 위쪽 유지']], state.opts.strategy, (v) => setOpt('strategy', v))),
+      el('label', {}, '맞춤 선 ', select([['bottom', '글자 아래 선'], ['center', '글자 중심']], state.opts.anchor, (v) => setOpt('anchor', v))),
+      el('label', {}, '글자 크기 허용 ', select([['0', '0% (모두 같게)'], ['0.1', '±10%'], ['0.15', '±15%'], ['0.25', '±25%']], String(state.opts.tolerance), (v) => setOpt('tolerance', Number(v)))),
       el('label', {}, '빈 영역 ', fillSelect),
       el('label', {}, '기준 높이 ', select([['dominant', '가장 많이 쓴 프리셋'], ['first', '첫 띠']], state.opts.reference, (v) => setOpt('reference', v))),
       el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: state.opts.outline, onchange: (e) => setOpt('outline', e.target.checked) }), '띠 경계 표시'),
@@ -337,7 +339,7 @@ export function mountComposer(root, route) {
     rows.replaceChildren(...visible.map((p) => {
       const img = presets.image(p.id);
       const buttons = [];
-      for (let i = 0; i < charCount(p); i++) {
+      for (const i of usableIndices(p)) {
         buttons.push(el('button', { class: 'char', title: `${i + 1}번째 글자 넣기`, onclick: () => addChar(p.id, i) },
           renderCharButton(img, p, i)));
       }

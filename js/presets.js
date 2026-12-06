@@ -1,5 +1,5 @@
 import * as store from './store.js';
-import { charCount } from './layout.js';
+import { isUsable } from './layout.js';
 
 const images = new Map();
 let presets = [];
@@ -85,6 +85,7 @@ export async function createFromBlob(blob, name) {
     xStart,
     xEnd,
     splits: evenSplits(xStart, xEnd, 5),
+    skip: [],
     edgeLead: false,
     edgeTrail: false,
     createdAt: Date.now(),
@@ -151,6 +152,6 @@ export function sanitizeSequence(sequence) {
   const map = byId();
   return sequence.filter((item) => {
     const p = map.get(item.presetId);
-    return p && Number.isInteger(item.index) && item.index >= 0 && item.index < charCount(p);
+    return p && isUsable(p, item.index);
   });
 }

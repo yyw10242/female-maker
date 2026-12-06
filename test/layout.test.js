@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSegments, computeLayout, charRect, charCount } from '../js/layout.js';
+import { buildSegments, computeLayout, charRect, charCount, scaleFor, usableIndices } from '../js/layout.js';
 
 const A = {
   id: 'a', w: 1000, h: 750,
@@ -56,17 +56,17 @@ test('edge margins stay off when the checkbox is off', () => {
 test('text height becomes equal after scaling', () => {
   const seq = [{ presetId: 'a', index: 0 }, { presetId: 'b', index: 1 }, { presetId: 'a', index: 2 }];
   const segs = buildSegments(seq, presets);
-  const l = computeLayout(segs, { reference: 'dominant' });
+  const l = computeLayout(segs, { reference: 'dominant', tolerance: 0 });
   assert.equal(l.refPresetId, 'a');
   const heights = segs.map((s, i) => (s.bottom - s.top) * l.strips[i].scale);
   for (const h of heights) assert.ok(Math.abs(h - heights[0]) < 1e-9);
 });
 
-test('text centers align on one line', () => {
+test('center anchor aligns text centers on one line', () => {
   const seq = [{ presetId: 'a', index: 0 }, { presetId: 'b', index: 1 }];
   const segs = buildSegments(seq, presets);
   for (const strategy of ['keep-top', 'crop']) {
-    const l = computeLayout(segs, { strategy });
+    const l = computeLayout(segs, { strategy, anchor: 'center' });
     const centers = segs.map((s, i) => l.strips[i].dy + ((s.top + s.bottom) / 2) * l.strips[i].scale);
     assert.ok(Math.abs(centers[0] - centers[1]) < 1e-9);
   }
@@ -100,7 +100,7 @@ test('keep-top strategy keeps the tallest top and reports gaps', () => {
 
 test('reference first uses the first strip text height', () => {
   const seq = [{ presetId: 'b', index: 0 }, { presetId: 'a', index: 1 }, { presetId: 'a', index: 2 }];
-  const l = computeLayout(buildSegments(seq, presets), { reference: 'first' });
+  const l = computeLayout(buildSegments(seq, presets), { reference: 'first', tolerance: 0 });
   assert.equal(l.refPresetId, 'b');
   assert.equal(l.strips[0].scale, 1);
   const d = computeLayout(buildSegments(seq, presets), { reference: 'dominant' });
@@ -121,4 +121,42 @@ test('invalid items are skipped', () => {
   const segs = buildSegments([{ presetId: 'x', index: 0 }, { presetId: 'a', index: 9 }, { presetId: 'a', index: 1 }], presets);
   assert.equal(segs.length, 1);
   assert.deepEqual(computeLayout([]).strips, []);
+});
+
+test('default options crop the top and align the text bottom line', () => {
+  const seq = [{ presetId: 'a', index: 0 }, { presetId: 'b', index: 1 }, { presetId: 'a', index: 2 }];
+  const segs = buildSegments(seq, presets);
+  const l = computeLayout(segs);
+  const bottoms = segs.map((s, i) => l.strips[i].dy + s.bottom * l.strips[i].scale);
+  for (const b of bottoms) assert.ok(Math.abs(b - bottoms[0]) < 1e-9);
+  for (const s of l.strips) assert.ok(s.dy <= 1e-9);
+});
+
+test('tolerance keeps native size inside the range and clamps outside it', () => {
+  assert.equal(scaleFor(70, 75, 0.15), 1);
+  assert.equal(scaleFor(80, 75, 0.15), 1);
+  assert.ok(Math.abs(scaleFor(55, 75, 0.15) * 55 - 75 * 0.85) < 1e-9);
+  assert.ok(Math.abs(scaleFor(100, 75, 0.15) * 100 - 75 * 1.15) < 1e-9);
+  assert.equal(scaleFor(55, 75, 0), 75 / 55);
+});
+
+test('text heights stay within the tolerance of the reference', () => {
+  const seq = [{ presetId: 'a', index: 0 }, { presetId: 'b', index: 1 }, { presetId: 'a', index: 2 }];
+  const segs = buildSegments(seq, presets);
+  const l = computeLayout(segs, { tolerance: 0.15 });
+  for (let i = 0; i < segs.length; i++) {
+    const th = (segs[i].bottom - segs[i].top) * l.strips[i].scale;
+    assert.ok(th >= 75 * 0.85 - 1e-9 && th <= 75 * 1.15 + 1e-9);
+  }
+  assert.equal(l.strips[0].scale, 1);
+});
+
+test('skipped columns are not usable and edge margins move to the nearest usable column', () => {
+  const C = { ...A, id: 'c', skip: [0, 3] };
+  const map = new Map([[C.id, C]]);
+  assert.deepEqual(usableIndices(C), [1, 2]);
+  const segs = buildSegments([{ presetId: 'c', index: 0 }, { presetId: 'c', index: 1 }, { presetId: 'c', index: 2 }, { presetId: 'c', index: 3 }], map);
+  assert.deepEqual(segs.map((s) => s.index), [1, 2]);
+  assert.equal(segs[0].x0, 0);
+  assert.equal(segs[1].x1, 1000);
 });
