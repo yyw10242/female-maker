@@ -188,10 +188,9 @@ export function mountComposer(root, route) {
       class: 'slot',
       dataset: { pos },
       title: '여기에 넣기',
-      onpointerdown: (e) => e.stopPropagation(),
       onclick: (e) => {
         e.stopPropagation();
-        setInsert(pos);
+        if (!suppressClick) setInsert(pos);
       },
     });
   }
@@ -283,6 +282,7 @@ export function mountComposer(root, route) {
   }
 
   let drag = null;
+  let suppressClick = false;
 
   function onPointerDown(e, i, strip, pic) {
     if (e.button !== 0 || drag) return;
@@ -344,6 +344,10 @@ export function mountComposer(root, route) {
 
   function onUp(e) {
     if (!drag || e.pointerId !== drag.id) return;
+    if (drag.active) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
     if (drag.active && drag.target !== null) {
       const from = drag.i;
       let to = drag.target;

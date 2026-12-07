@@ -532,15 +532,36 @@ export function mountEditor(root, route) {
   }
 
   let dragging = null;
+  function nearestLine(e) {
+    const r = stage.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    const touch = e.pointerType !== 'mouse';
+    const reach = touch ? 22 : 8;
+    if (touch && (y < px.top * z - 40 || y > px.bottom * z + 40)) return null;
+    const candidates = [
+      { sel: { kind: 'top' }, d: Math.abs(y - px.top * z) },
+      { sel: { kind: 'bottom' }, d: Math.abs(y - px.bottom * z) },
+      { sel: { kind: 'start' }, d: Math.abs(x - px.start * z) },
+      { sel: { kind: 'end' }, d: Math.abs(x - px.end * z) },
+      ...px.splits.map((v, i) => ({ sel: { kind: 'split', i }, d: Math.abs(x - v * z) })),
+    ];
+    let best = null;
+    for (const c of candidates) if (c.d <= reach && (!best || c.d < best.d)) best = c;
+    return best ? best.sel : null;
+  }
   on(overlay, 'pointerdown', (e) => {
-    const line = e.target.closest('.line');
-    if (!line || e.button !== 0) return;
+    if (e.button !== 0 || e.target.closest('.clabel')) return;
+    const sel = nearestLine(e);
+    if (!sel) return;
     e.preventDefault();
-    const sel = { kind: line.dataset.kind, i: Number(line.dataset.i) };
     selectLine(sel);
-    line.setPointerCapture(e.pointerId);
+    overlay.setPointerCapture(e.pointerId);
     dragging = { id: e.pointerId, sel };
   });
+  on(overlay, 'touchmove', (e) => {
+    if (dragging) e.preventDefault();
+  }, { passive: false });
   on(overlay, 'pointermove', (e) => {
     if (!dragging || e.pointerId !== dragging.id) return;
     const r = stage.getBoundingClientRect();
@@ -558,7 +579,7 @@ export function mountEditor(root, route) {
     addSplitAt((e.clientX - r.left) / z);
   });
   on(stage, 'click', (e) => {
-    if (!e.target.closest('.line')) selectLine(null);
+    if (!e.target.closest('.line, .clabel') && !nearestLine(e)) selectLine(null);
   });
   on(document, 'keydown', (e) => {
     if (!selected || isTyping(e.target)) return;
